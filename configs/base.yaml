@@ -2,10 +2,11 @@ defaults:
   - hydra: default
   - _self_
 
-data_path: /mnt/data/..  # TODO: enter the raw data folder
-project_path: /mnt/projects/..  # TODO: enter the project folder
+project_path: /mnt/projects/causal_concept_graphs  # a different folder on each cluster
+data_path: ${project_path}/data  # datasets (CUB-200-2011) live in the project folder
+seed: 42
 
 metadata:
-  experiment_name: ???  # TODO: enter the MLflow experiment name
+  experiment_name: Causal Concept Graphs
   run_name: null
   description: null

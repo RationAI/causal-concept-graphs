@@ -123,6 +123,7 @@ celerybeat.pid
 
 # Environments
 .env
+.env.*
 .venv
 env/
 venv/
@@ -181,3 +182,11 @@ lightning_logs/
 
 # Project
 /data
+
+# Overleaf projects cloned for context (not part of this repo)
+overleaf/
+outputs/
+multirun/
+
+# Filled-in job launchers (copies of scripts/ with real values)
+jobs/
