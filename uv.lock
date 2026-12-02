@@ -246,6 +246,9 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+tests = [
+    { name = "pytest" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -264,6 +267,7 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+tests = [{ name = "pytest" }]
 
 [[package]]
 name = "certifi"

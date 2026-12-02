@@ -21,7 +21,8 @@ job = ["rationai-kube-jobs"]
 rationai-kube-jobs = { git = "ssh://git@gitlab.ics.muni.cz/rationai/infrastructure/kube-jobs" }
 
 [dependency-groups]
-dev = ["mypy", "pytest", "ruff"]
+dev = ["mypy", "ruff", { include-group = "tests" }]
+tests = ["pytest"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
