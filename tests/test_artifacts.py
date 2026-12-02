@@ -13,7 +13,10 @@ def local_mlflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[No
     for name in ("MLFLOW_TRACKING_USERNAME", "MLFLOW_TRACKING_PASSWORD"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{tmp_path / 'mlflow.db'}")
-    mlflow.set_experiment("test")
+    experiment_id = mlflow.create_experiment(
+        "test", artifact_location=(tmp_path / "mlruns").as_uri()
+    )
+    mlflow.set_experiment(experiment_id=experiment_id)
     yield
 
 
