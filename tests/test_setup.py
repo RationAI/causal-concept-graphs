@@ -13,8 +13,7 @@ CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
 def test_all_subpackages_import() -> None:
     names = [m.name for m in pkgutil.walk_packages(ccg.__path__, prefix="ccg.")]
     for name in names:
-        if name != "ccg.__main__":
-            importlib.import_module(name)
+        importlib.import_module(name)
     assert "ccg.concepts.methods" in names
 
 
