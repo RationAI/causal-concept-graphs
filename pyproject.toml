@@ -2,7 +2,7 @@
 name = "causal-concept-graphs"
 version = "0.1.0"
 description = "Explaining deep vision models through interventionally verified concept structure."
-authors = [{ name = "Adam Kukučka" }]
+authors = [{ name = "Adam Kukučka", email = "kukucka@ics.muni.cz" }]
 requires-python = ">=3.12,<3.14"
 readme = "README.md"
 license = { file = "LICENSE" }
