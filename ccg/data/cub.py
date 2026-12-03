@@ -32,8 +32,10 @@ MD5 = "97eceeb196236b17998738112f37df78"
 FOLDER = "CUB_200_2011"
 NOT_VISIBLE = 1  # certainty ids: 1 not visible, 2 guessing, 3 probably, 4 definitely
 
-# Zero-based indices of the 112 attributes kept by Koh et al. (2020): present in at
-# least 10 classes after the class-level majority vote.
+# Zero-based indices of the 112 attributes kept by Koh et al. (2020), as published (and
+# used by CEM): present in at least 10 classes after the class-level majority vote. The
+# selection depends on their random train split; `frequent_attributes` on the official
+# train split keeps 109, differing in 9 attributes.
 CBM_ATTRIBUTES = (
     1, 4, 6, 7, 10, 14, 15, 20, 21, 23, 25, 29, 30, 35, 36, 38, 40, 44, 45, 50, 51, 53,
     54, 56, 57, 59, 63, 64, 69, 70, 72, 75, 80, 84, 90, 91, 93, 99, 101, 106, 110, 111,
