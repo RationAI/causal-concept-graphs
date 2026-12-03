@@ -57,7 +57,9 @@ def download(root: Path) -> Path:
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".tmp-") as tmp:
         archive = Path(tmp) / "CUB_200_2011.tgz"
         md5 = hashlib.md5()
-        with urllib.request.urlopen(URL) as response, archive.open("wb") as file:
+        # The server rejects urllib's default user agent.
+        request = urllib.request.Request(URL, headers={"User-Agent": "ccg-download"})
+        with urllib.request.urlopen(request) as response, archive.open("wb") as file:
             while chunk := response.read(1 << 20):
                 md5.update(chunk)
                 file.write(chunk)
