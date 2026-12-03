@@ -1,0 +1,6 @@
+# CUB-200-2011; instantiate with split=train|val|test and a transform
+_target_: ccg.data.cub.CUB
+root: ${data_path}
+concepts: raw  # raw: 312 per-image attributes; cbm: 112 class-level (Koh et al., 2020)
+val_fraction: 0.2  # of the official train split
+seed: ${seed}
