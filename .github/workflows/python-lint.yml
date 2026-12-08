@@ -1,0 +1,11 @@
+name: Python Lint (RationAI Standard)
+on:
+  push:
+    branches: ["master", "develop"]
+  pull_request:
+    branches: ["master", "develop"]
+  workflow_dispatch:
+
+jobs:
+  run:
+    uses: RationAI/.github/.github/workflows/python-lint.yml@main
