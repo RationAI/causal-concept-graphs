@@ -50,6 +50,20 @@ uv run python -m ccg.experiments.<name> +experiment=<config>
 Parameters can be overridden from the command line during development; finished
 experiments get their own file in `configs/experiment/`.
 
+## Data
+
+[CUB-200-2011](https://www.vision.caltech.edu/datasets/cub_200_2011/) lives in
+`data_path` of the project folder, once per cluster. Download it there (1.1 GB, checked
+against its MD5) with
+
+```bash
+uv run python -m ccg.data.cub
+```
+
+Its 312 attributes are the known concepts: per image as annotated (`concepts=raw`) or the
+112 class-level attributes of Concept Bottleneck Models (`concepts=cbm`). Validation is a
+seeded 20 % of the official train split.
+
 ## MLflow, storage and cluster jobs
 
 Runs are logged to the public RationAI [MLflow](https://mlflow.org/). Put its URL and

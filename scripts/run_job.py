@@ -18,7 +18,7 @@ from kube_jobs import storage, submit_job
 
 
 PUBLIC = ...  # True: public cluster, False: sensitive cluster
-JOB_NAME = "ccg-..."  # at most 63 characters, with the username suffix
+JOB_NAME = "ccg-..."  # the cluster appends your username; at most 63 in total
 BRANCH = ...
 COMMAND = "uv run python -m ccg.experiments.... +experiment=..."
 ENV_FILE = ".env.public"
@@ -42,9 +42,7 @@ def mlflow_exports(env_file: str) -> list[str]:
 
 submit_job(
     job_name=JOB_NAME,
-    username=...,
     public=PUBLIC,
-    image="cerit.io/rationai/base:2.0.6",
     cpu=...,
     memory=...,
     script=[
