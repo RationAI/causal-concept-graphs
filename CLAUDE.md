@@ -33,6 +33,8 @@ push to them unless asked.
   light checks and small synthetic tests.
 - Check with `uv run pytest`, `uvx ruff check`, `uvx ruff format` and `uv run mypy .`.
   In this notebook sync with `uv sync --extra job` (a plain `uv sync` removes kube_jobs).
+- Feature branches open draft PRs into `develop`, which the user reviews. `master` is
+  merged only at the end of the project; never target it.
 
 ## Clusters, storage and MLflow
 
