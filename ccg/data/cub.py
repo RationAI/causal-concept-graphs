@@ -10,10 +10,6 @@ The dataset lives in ``data_path`` of the project folder. Download it once per c
     uv run python -m ccg.data.cub
 """
 
-import hashlib
-import tarfile
-import tempfile
-import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +21,9 @@ import torch
 from omegaconf import DictConfig
 from PIL import Image
 from torch.utils.data import Dataset
+
+from ccg.data.download import download_archive
+from ccg.data.splits import Split, train_or_val
 
 
 URL = "https://data.caltech.edu/records/65de6-vp158/files/CUB_200_2011.tgz?download=1"
@@ -46,35 +45,19 @@ CBM_ATTRIBUTES = (
     310, 311,
 )  # fmt: skip
 
-Split = Literal["train", "val", "test"]
 Concepts = Literal["raw", "cbm"]
 
 
 def download(root: Path) -> Path:
     """Download and extract CUB into ``root`` unless it is there; return its folder."""
-    target = Path(root) / FOLDER
-    if (target / "images.txt").exists():
-        return target
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".tmp-") as tmp:
-        archive = Path(tmp) / "CUB_200_2011.tgz"
-        md5 = hashlib.md5()
-        # The server rejects urllib's default user agent.
-        request = urllib.request.Request(URL, headers={"User-Agent": "ccg-download"})
-        with urllib.request.urlopen(request) as response, archive.open("wb") as file:
-            while chunk := response.read(1 << 20):
-                md5.update(chunk)
-                file.write(chunk)
-        if md5.hexdigest() != MD5:
-            raise RuntimeError(f"CUB archive has MD5 {md5.hexdigest()}, expected {MD5}")
-        with tarfile.open(archive) as tar:
-            tar.extractall(tmp, filter="data")
-        extracted = Path(tmp) / FOLDER
-        names = Path(tmp) / "attributes.txt"  # the archive keeps it outside the folder
+
+    def move_attribute_names(tmp: Path) -> None:
+        # The archive keeps the attribute names outside the dataset folder.
+        names = tmp / "attributes.txt"
         if names.exists():
-            names.rename(extracted / "attributes" / "attributes.txt")
-        extracted.rename(target)
-    return target
+            names.rename(tmp / FOLDER / "attributes" / "attributes.txt")
+
+    return download_archive(URL, MD5, Path(root) / FOLDER, FOLDER, move_attribute_names)
 
 
 @dataclass(frozen=True)
@@ -132,10 +115,7 @@ def split_indices(
     """Image indices of a split; validation is a seeded subset of the official train."""
     if split == "test":
         return np.flatnonzero(~annotations.is_train)
-    train = np.flatnonzero(annotations.is_train)
-    size = round(val_fraction * len(train))
-    val = np.sort(np.random.default_rng(seed).choice(train, size, replace=False))
-    return val if split == "val" else np.setdiff1d(train, val)
+    return train_or_val(np.flatnonzero(annotations.is_train), split, val_fraction, seed)
 
 
 def class_attributes(annotations: CUBAnnotations, indices: np.ndarray) -> np.ndarray:
