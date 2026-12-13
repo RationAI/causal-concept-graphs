@@ -1,0 +1,19 @@
+# @package _global_
+# Linear probes for the FunnyBirds concept hierarchy at every layer of a released model
+defaults:
+  - /model: funnybirds_resnet50
+
+layers: null  # null: every layer of the model
+poolings: [mean, cls]  # cls only applies to ViT tokens
+n_train: 10000  # probe training images, from the train split
+n_test: 5000  # probe test images, from the val split
+batch_size: 64
+workers: 8
+probe:
+  epochs: 300
+  lr: 0.01
+  weight_decay: 0.0001
+
+metadata:
+  run_name: funnybirds-probes-${model.architecture}
+  description: Linear probes for every level of the FunnyBirds concept hierarchy per layer.
