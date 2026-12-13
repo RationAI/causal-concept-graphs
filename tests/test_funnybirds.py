@@ -134,4 +134,5 @@ def test_real_data() -> None:
     assert len(test.concept_names) == 26
     assert torch.equal(test.class_variants[test.labels], test.variants)
     assert (test.concepts.sum(dim=1) == len(PARTS)).all()
-    assert test.part_masks(0).any(dim=(1, 2)).all()
+    visible = torch.stack([test.part_masks(i).any(dim=(1, 2)) for i in range(20)])
+    assert visible.any(dim=0).all()  # parts can be hidden in single images
