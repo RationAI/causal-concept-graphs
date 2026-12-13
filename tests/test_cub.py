@@ -20,6 +20,7 @@ from ccg.data.cub import (
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
 REAL_ROOT = Path("/mnt/projects/causal_concept_graphs/data")
 N_ATTRIBUTES = 312
+PART_NAMES = ["back", "left eye"]
 
 
 def _write(path: Path, lines: list[str]) -> None:
@@ -31,7 +32,7 @@ def _write(path: Path, lines: list[str]) -> None:
 def cub_root(tmp_path: Path) -> Path:
     """Two classes, four train and two test images; attribute 1 is the class."""
     folder = tmp_path / FOLDER
-    images, labels, splits, attributes = [], [], [], []
+    images, labels, splits, attributes, part_locs, boxes = [], [], [], [], [], []
     for image_id in range(1, 7):
         label = 1 if image_id <= 3 else 2
         path = f"{label:03d}.Bird_{label}/bird_{image_id}.jpg"
@@ -43,6 +44,9 @@ def cub_root(tmp_path: Path) -> Path:
         for attribute in range(1, N_ATTRIBUTES + 1):
             present = int(attribute == 1 and label == 1)
             attributes.append(f"{image_id} {attribute} {present} 4 0.0")
+        part_locs.append(f"{image_id} 1 {image_id}.0 2.0 1")
+        part_locs.append(f"{image_id} 2 0.0 0.0 0")
+        boxes.append(f"{image_id} 1.0 2.0 3.0 {image_id}.0")
     # Image 2 hides attribute 1, which then must not vote; one line has an extra column.
     attributes[N_ATTRIBUTES] = f"2 1 0 {1} 0 0.0"
     _write(folder / "images.txt", images)
@@ -54,6 +58,15 @@ def cub_root(tmp_path: Path) -> Path:
         [f"{j} has_part::value_{j}" for j in range(1, N_ATTRIBUTES + 1)],
     )
     _write(folder / "attributes/image_attribute_labels.txt", attributes)
+    _write(
+        folder / "attributes/class_attribute_labels_continuous.txt",
+        [" ".join(["50.0"] * N_ATTRIBUTES)] * 2,
+    )
+    _write(
+        folder / "parts/parts.txt", [f"{j} {n}" for j, n in enumerate(PART_NAMES, 1)]
+    )
+    _write(folder / "parts/part_locs.txt", part_locs)
+    _write(folder / "bounding_boxes.txt", boxes)
     return tmp_path
 
 
@@ -64,6 +77,11 @@ def test_load_annotations(cub_root: Path) -> None:
     assert annotations.attributes.shape == (6, N_ATTRIBUTES)
     assert annotations.attributes[:, 0].tolist() == [1, 0, 1, 0, 0, 0]
     assert annotations.certainties[1, 0] == 1
+    assert annotations.part_names == PART_NAMES
+    assert annotations.part_locations[3].tolist() == [[4, 2], [0, 0]]
+    assert annotations.part_visible[3].tolist() == [True, False]
+    assert annotations.bounding_boxes[3].tolist() == [1, 2, 3, 4]
+    assert annotations.class_attribute_percentages.shape == (2, N_ATTRIBUTES)
 
 
 def test_splits_partition_official_train(cub_root: Path) -> None:
@@ -100,6 +118,10 @@ def test_dataset_items(cub_root: Path, concepts: str) -> None:
     assert label == 1
     assert values.dtype == torch.float32
     assert len(values) == len(dataset.concept_names)
+    assert dataset.certainties.shape == (2, len(dataset.concept_names))
+    assert dataset.part_locations[1, 0].tolist() == [6, 2]
+    assert dataset.part_visible.shape == (2, len(PART_NAMES))
+    assert dataset.bounding_boxes[1].tolist() == [1, 2, 3, 6]
 
 
 def test_data_config_composes() -> None:
@@ -114,6 +136,9 @@ def test_cbm_selection_close_on_real_data() -> None:
     annotations = load_annotations(REAL_ROOT / FOLDER)
     assert len(annotations.labels) == 11788
     assert annotations.attributes.shape[1] == N_ATTRIBUTES
+    assert len(annotations.part_names) == 15
+    assert annotations.class_attribute_percentages.shape == (200, N_ATTRIBUTES)
+    assert annotations.part_visible.any(axis=1).all()
     per_class = class_attributes(annotations, np.flatnonzero(annotations.is_train))
     selected = set(frequent_attributes(per_class).tolist())
     assert len(selected ^ set(CBM_ATTRIBUTES)) <= 10
