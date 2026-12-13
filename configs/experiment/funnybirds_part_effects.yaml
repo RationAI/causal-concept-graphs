@@ -1,0 +1,11 @@
+# @package _global_
+# Ground-truth part effects on a released FunnyBirds model; choose it with model=...
+defaults:
+  - /model: funnybirds_resnet50
+
+batch_size: 4  # test images per step, each with its 32 renders
+workers: 8
+
+metadata:
+  run_name: funnybirds-part-effects-${model.architecture}
+  description: Causal effects of removing FunnyBirds parts on a released model.

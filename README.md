@@ -74,6 +74,18 @@ render parameters and, for the test set, rendered part and background interventi
 uv run python -m ccg.data.funnybirds
 ```
 
+## Models
+
+Explained models are pretrained and never trained here. `ccg.models` splits them into named
+layers, `z_l = g_l(z_{l-1})`, as a `LayeredModel` with `h(x, l)`, `h_between(z, l, l')`,
+`g(z, l)` and `latents(x, layers)` (several `z_l` in one pass), so concepts can be read
+from any set of layers. The FunnyBirds models (ResNet-50, VGG16, ViT-B/16) released by its
+authors live in `models_path` of the project folder; download them once per cluster with
+
+```bash
+uv run python -m ccg.models.funnybirds
+```
+
 ## Notebooks
 
 `notebooks/` explores the datasets (`explore_cub.ipynb`, `explore_funnybirds.ipynb`). They
