@@ -8,7 +8,15 @@ import torch
 from hydra import compose, initialize_config_dir
 from PIL import Image
 
-from ccg.data.funnybirds import FOLDER, PART_COLORS, PARTS, REMOVED, FunnyBirds
+from ccg.data.funnybirds import (
+    FOLDER,
+    NUISANCE,
+    PART_COLORS,
+    PARTS,
+    REMOVED,
+    FunnyBirds,
+)
+from ccg.data.targets import MISSING
 
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
@@ -34,6 +42,7 @@ CLASSES: list[dict[str, Any]] = [
 
 def _params(class_idx: int, removed: tuple[str, ...] = ()) -> dict[str, Any]:
     params: dict[str, Any] = {"class_idx": class_idx, "bg_objects": "0,3,"}
+    params |= {name: float(class_idx) for name in NUISANCE}
     for part, variant in CLASSES[class_idx]["parts"].items():
         for key, value in VARIANTS[part][variant].items():
             params[f"{part}_{key}"] = "placeholder" if part in removed else value
@@ -93,6 +102,24 @@ def test_removed_part_has_no_concept(root: Path) -> None:
     assert dataset.variants[3, PARTS.index("tail")] == REMOVED
     assert dataset.concepts[3, 5:7].sum() == 0
     assert dataset.concepts[3].sum() == len(PARTS) - 1
+
+
+def test_concept_targets(root: Path) -> None:
+    dataset = FunnyBirds(root, "train", val_fraction=0.0)
+    targets = dataset.concept_targets()
+    assert targets["present/tail"].values.tolist() == [1, 1, 1, 0]
+    # tail variants: tail01 red, tail01 blue -> one shape, two colours
+    assert targets["shape/tail"].values.tolist() == [0, 0, 0, MISSING]
+    assert targets["colour/tail"].values.tolist() == [0, 0, 1, MISSING]
+    assert targets["variant/tail"].kind == "categorical"
+    assert "shape/beak" not in targets  # one colour: shape is the variant
+    assert targets["class"].values.tolist() == [0, 0, 1, 1]  # the beak tells
+    assert targets["camera_pitch"].values.tolist() == [0, 0, 1, 1]
+    assert targets["background_objects"].values.tolist() == [2] * 4
+    dataset.variants[3, PARTS.index("beak")] = REMOVED
+    dataset.variants[3, PARTS.index("eye")] = REMOVED
+    assert dataset.concept_targets()["class"].values[3] == MISSING  # ambiguous
+    assert dataset.visible_parts(0).tolist() == [False, True, False, True, False]
 
 
 def test_splits(root: Path) -> None:
