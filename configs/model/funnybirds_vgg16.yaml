@@ -1,0 +1,4 @@
+# FunnyBirds vgg16 released by the authors, split into layers
+_target_: ccg.models.funnybirds.load
+root: ${models_path}
+architecture: vgg16

@@ -4,6 +4,7 @@ defaults:
 
 project_path: /mnt/projects/causal_concept_graphs  # a different folder on each cluster
 data_path: ${project_path}/data  # datasets (CUB-200-2011) live in the project folder
+models_path: ${project_path}/models  # released checkpoints of the explained models
 seed: 42
 
 metadata:
