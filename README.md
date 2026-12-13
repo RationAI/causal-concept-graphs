@@ -64,6 +64,14 @@ Its 312 attributes are the known concepts: per image as annotated (`concepts=raw
 112 class-level attributes of Concept Bottleneck Models (`concepts=cbm`). Validation is a
 seeded 20 % of the official train split.
 
+[FunnyBirds](https://github.com/visinf/funnybirds) (1.5 GB) is synthetic: birds rendered from
+five parts (beak, eye, foot, tail, wing) whose 26 variants are the concepts, with part maps,
+render parameters and, for the test set, rendered part and background interventions.
+
+```bash
+uv run python -m ccg.data.funnybirds
+```
+
 ## MLflow, storage and cluster jobs
 
 Runs are logged to the public RationAI [MLflow](https://mlflow.org/). Put its URL and
