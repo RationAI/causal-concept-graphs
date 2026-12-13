@@ -31,6 +31,7 @@ from torch.utils.data import Dataset
 
 from ccg.data.download import download_archive
 from ccg.data.splits import Split, train_or_val
+from ccg.data.targets import MISSING, Target
 
 
 URL = "https://download.visinf.tu-darmstadt.de/data/funnybirds/FunnyBirds.zip"
@@ -46,6 +47,14 @@ PART_COLORS = {
     "tail": ((0, 0, 255),),
     "wing": ((0, 255, 1), (0, 255, 2)),
 }
+# Render parameters that vary (the light distance is fixed).
+NUISANCE = (
+    "camera_distance",
+    "camera_pitch",
+    "camera_roll",
+    "light_pitch",
+    "light_roll",
+)
 
 
 def download(root: Path) -> Path:
@@ -122,6 +131,7 @@ class FunnyBirds(Dataset[tuple[Any, int, torch.Tensor]]):
             variant_name(part, v) for part in PARTS for v in variants[part]
         ]
         self.concepts = self._one_hot([len(variants[part]) for part in PARTS])
+        self.part_specs: dict[str, list[dict[str, str]]] = variants
 
     def _one_hot(self, sizes: list[int]) -> torch.Tensor:
         concepts = torch.zeros(len(self.indices), sum(sizes))
@@ -157,6 +167,50 @@ class FunnyBirds(Dataset[tuple[Any, int, torch.Tensor]]):
             for part in PARTS
         ]
         return torch.from_numpy(np.stack(masks))
+
+    def visible_parts(self, i: int) -> torch.Tensor:
+        """Whether each part in ``PARTS`` has visible pixels in image ``i``."""
+        return self.part_masks(i).any(dim=(1, 2))
+
+    def concept_targets(self) -> dict[str, Target]:
+        """Labels for every level of the concept hierarchy, from the render parameters.
+
+        ``present/<part>``; ``shape/<part>`` and ``colour/<part>`` for the parts whose
+        variants combine several shapes and colours (tail, wing; for the other parts
+        both equal the variant); ``variant/<part>``; ``class``, ``MISSING`` where the
+        remaining parts fit several classes; and the nuisance factors
+        (``NUISANCE`` and ``background_objects``) as regression targets. Shapes,
+        colours and variants of removed parts are ``MISSING``. Visibility needs the part
+        maps; see ``visible_parts``.
+        """
+        targets = {}
+        for p, part in enumerate(PARTS):
+            variant = self.variants[:, p]
+            present = variant != REMOVED
+            targets[f"present/{part}"] = Target(present.float(), "binary")
+            specs = self.part_specs[part]
+            if len({spec.get("color") for spec in specs}) > 1:
+                for key, level in (("model", "shape"), ("color", "colour")):
+                    values = [spec[key] for spec in specs]
+                    unique = list(dict.fromkeys(values))
+                    lookup = torch.tensor([unique.index(v) for v in values])
+                    labels = torch.where(present, lookup[variant.clamp(min=0)], MISSING)
+                    targets[f"{level}/{part}"] = Target(labels, "categorical")
+            targets[f"variant/{part}"] = Target(variant.clone(), "categorical")
+        known = (self.variants != REMOVED)[:, None]
+        matches = (self.class_variants[None] == self.variants[:, None]) | ~known
+        identifiable = matches.all(-1).sum(-1) == 1
+        targets["class"] = Target(
+            torch.where(identifiable, self.labels, MISSING), "categorical"
+        )
+        for name in NUISANCE:
+            factor = torch.tensor([float(p[name]) for p in self.params])
+            targets[name] = Target(factor, "regression")
+        counts = torch.tensor(
+            [float(self.background_objects(i)) for i in range(len(self))]
+        )
+        targets["background_objects"] = Target(counts, "regression")
+        return targets
 
     def intervention(self, i: int, removed: Iterable[str]) -> Any:
         """The test image ``i`` re-rendered without the ``removed`` parts."""
