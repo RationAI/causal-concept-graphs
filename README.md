@@ -27,6 +27,7 @@ configs/
 ├── model/ data/ method/ experiment/
 ├── hydra/           # Hydra settings (do not delete)
 └── base.yaml        # inherited by every configuration
+notebooks/           # dataset exploration
 scripts/             # cluster job launchers
 tests/
 ```
@@ -62,7 +63,8 @@ uv run python -m ccg.data.cub
 
 Its 312 attributes are the known concepts: per image as annotated (`concepts=raw`) or the
 112 class-level attributes of Concept Bottleneck Models (`concepts=cbm`). Validation is a
-seeded 20 % of the official train split.
+seeded 20 % of the official train split. Each image also has the certainty of every
+annotation, 15 part keypoints and the bird's bounding box.
 
 [FunnyBirds](https://github.com/visinf/funnybirds) (1.5 GB) is synthetic: birds rendered from
 five parts (beak, eye, foot, tail, wing) whose 26 variants are the concepts, with part maps,
@@ -71,6 +73,19 @@ render parameters and, for the test set, rendered part and background interventi
 ```bash
 uv run python -m ccg.data.funnybirds
 ```
+
+## Notebooks
+
+`notebooks/` explores the datasets (`explore_cub.ipynb`, `explore_funnybirds.ipynb`). They
+read the data from the project folder and run on the `ccg` kernel, the project
+environment, registered once with
+
+```bash
+uv run python -m ipykernel install --user --name ccg --display-name "ccg (uv)"
+```
+
+Commit them without outputs, which show dataset images; executed copies go to the
+gitignored `notebooks/out/`.
 
 ## MLflow, storage and cluster jobs
 

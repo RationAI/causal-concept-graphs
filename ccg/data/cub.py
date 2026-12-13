@@ -5,6 +5,10 @@ as published; ``concepts="cbm"`` gives the 112 class-level attributes of Concept
 Bottleneck Models (Koh et al., 2020), denoised by a majority vote within each class over
 the training images.
 
+Beyond the concepts, every image has the certainty of each attribute annotation, the
+pixel locations of 15 bird parts (with visibility) and a bounding box of the bird, all
+in the coordinates of the original image (``transform`` does not move them).
+
 The dataset lives in ``data_path`` of the project folder. Download it once per cluster:
 
     uv run python -m ccg.data.cub
@@ -69,12 +73,22 @@ class CUBAnnotations:
     is_train: np.ndarray  # (n,) official train/test split
     attributes: np.ndarray  # (n, 312) is present
     certainties: np.ndarray  # (n, 312) certainty id
+    part_locations: np.ndarray  # (n, 15, 2) pixel (x, y) of each part
+    part_visible: np.ndarray  # (n, 15) the part is visible and located
+    bounding_boxes: np.ndarray  # (n, 4) pixel (x, y, width, height) of the bird
+    class_attribute_percentages: np.ndarray  # (200, 312) % of class images with it
     class_names: list[str]
     attribute_names: list[str]
+    part_names: list[str]
 
 
 def _columns(path: Path) -> list[list[str]]:
     return [line.split() for line in path.read_text().splitlines() if line.strip()]
+
+
+def _names(path: Path) -> list[str]:
+    """Names from ``<id> <name>`` lines; part names contain spaces."""
+    return [line.split(maxsplit=1)[1] for line in path.read_text().splitlines() if line]
 
 
 def load_annotations(folder: Path) -> CUBAnnotations:
@@ -98,14 +112,32 @@ def load_annotations(folder: Path) -> CUBAnnotations:
         i, j = index[int(row[0])], int(row[1]) - 1
         attributes[i, j] = int(row[2])
         certainties[i, j] = int(row[3])
+    part_names = _names(folder / "parts/parts.txt")
+    part_locations = np.zeros((len(images), len(part_names), 2), dtype=np.float32)
+    part_visible = np.zeros((len(images), len(part_names)), dtype=bool)
+    for image_id, part, x, y, visible in _columns(folder / "parts/part_locs.txt"):
+        i, j = index[int(image_id)], int(part) - 1
+        part_locations[i, j] = float(x), float(y)
+        part_visible[i, j] = visible == "1"
+    bounding_boxes = np.zeros((len(images), 4), dtype=np.float32)
+    for image_id, *box in _columns(folder / "bounding_boxes.txt"):
+        bounding_boxes[index[int(image_id)]] = [float(v) for v in box]
+    percentages = np.loadtxt(
+        folder / "attributes/class_attribute_labels_continuous.txt", ndmin=2
+    )
     return CUBAnnotations(
         image_paths=[path for _, path in images],
         labels=labels,
         is_train=is_train,
         attributes=attributes,
         certainties=certainties,
-        class_names=[name for _, name in _columns(folder / "classes.txt")],
+        part_locations=part_locations,
+        part_visible=part_visible,
+        bounding_boxes=bounding_boxes,
+        class_attribute_percentages=percentages.astype(np.float32),
+        class_names=_names(folder / "classes.txt"),
         attribute_names=attribute_names,
+        part_names=part_names,
     )
 
 
@@ -141,7 +173,10 @@ def frequent_attributes(class_level: np.ndarray, min_classes: int = 10) -> np.nd
 class CUB(Dataset[tuple[Any, int, torch.Tensor]]):
     """CUB images with their class and concept labels.
 
-    Items are ``(image, class, concepts)``, the image after ``transform``.
+    Items are ``(image, class, concepts)``, the image after ``transform``. The other
+    annotations of the split's images are attributes: ``certainties`` of the selected
+    attributes (of the image's own annotation, also for ``cbm``), ``part_locations``,
+    ``part_visible`` and ``bounding_boxes`` in original image pixels.
     """
 
     def __init__(
@@ -170,6 +205,13 @@ class CUB(Dataset[tuple[Any, int, torch.Tensor]]):
         self.concepts = torch.from_numpy(values.astype(np.float32))
         self.class_names = annotations.class_names
         self.concept_names = [annotations.attribute_names[j] for j in selected]
+        self.certainties = torch.from_numpy(
+            annotations.certainties[np.ix_(indices, selected)]
+        )
+        self.part_names = annotations.part_names
+        self.part_locations = torch.from_numpy(annotations.part_locations[indices])
+        self.part_visible = torch.from_numpy(annotations.part_visible[indices])
+        self.bounding_boxes = torch.from_numpy(annotations.bounding_boxes[indices])
 
     def __len__(self) -> int:
         return len(self.image_paths)
