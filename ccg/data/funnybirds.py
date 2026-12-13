@@ -55,6 +55,8 @@ NUISANCE = (
     "light_pitch",
     "light_roll",
 )
+# Nuisance factors that are angles, uniform over [0, 2π).
+ANGLES = ("camera_pitch", "camera_roll", "light_pitch", "light_roll")
 
 
 def download(root: Path) -> Path:
@@ -179,7 +181,9 @@ class FunnyBirds(Dataset[tuple[Any, int, torch.Tensor]]):
         variants combine several shapes and colours (tail, wing; for the other parts
         both equal the variant); ``variant/<part>``; ``class``, ``MISSING`` where the
         remaining parts fit several classes; and the nuisance factors
-        (``NUISANCE`` and ``background_objects``) as regression targets. Shapes,
+        (``NUISANCE`` and ``background_objects``) as regression targets, the angles
+        as ``<angle>/sin`` and ``<angle>/cos`` so that no wrap-around at 2π is needed.
+        Shapes,
         colours and variants of removed parts are ``MISSING``. Visibility needs the part
         maps; see ``visible_parts``.
         """
@@ -205,7 +209,11 @@ class FunnyBirds(Dataset[tuple[Any, int, torch.Tensor]]):
         )
         for name in NUISANCE:
             factor = torch.tensor([float(p[name]) for p in self.params])
-            targets[name] = Target(factor, "regression")
+            if name in ANGLES:
+                targets[f"{name}/sin"] = Target(factor.sin(), "regression")
+                targets[f"{name}/cos"] = Target(factor.cos(), "regression")
+            else:
+                targets[name] = Target(factor, "regression")
         counts = torch.tensor(
             [float(self.background_objects(i)) for i in range(len(self))]
         )

@@ -27,7 +27,7 @@ configs/
 ├── model/ data/ method/ experiment/
 ├── hydra/           # Hydra settings (do not delete)
 └── base.yaml        # inherited by every configuration
-notebooks/           # dataset exploration
+notebooks/           # dataset exploration and experiment analyses
 scripts/             # cluster job launchers
 tests/
 ```
@@ -88,8 +88,9 @@ uv run python -m ccg.models.funnybirds
 
 ## Notebooks
 
-`notebooks/` explores the datasets (`explore_cub.ipynb`, `explore_funnybirds.ipynb`). They
-read the data from the project folder and run on the `ccg` kernel, the project
+`notebooks/` explores the datasets (`explore_cub.ipynb`, `explore_funnybirds.ipynb`) and
+analyses experiment results from MLflow (`funnybirds_part_effects.ipynb`,
+`funnybirds_probes.ipynb`). They read the data from the project folder and run on the `ccg` kernel, the project
 environment, registered once with
 
 ```bash

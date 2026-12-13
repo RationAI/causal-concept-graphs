@@ -114,7 +114,11 @@ def test_concept_targets(root: Path) -> None:
     assert targets["variant/tail"].kind == "categorical"
     assert "shape/beak" not in targets  # one colour: shape is the variant
     assert targets["class"].values.tolist() == [0, 0, 1, 1]  # the beak tells
-    assert targets["camera_pitch"].values.tolist() == [0, 0, 1, 1]
+    assert "camera_pitch" not in targets  # an angle: probed as sin and cos
+    pitch = torch.tensor([0.0, 0.0, 1.0, 1.0])
+    assert torch.allclose(targets["camera_pitch/sin"].values, pitch.sin())
+    assert torch.allclose(targets["camera_pitch/cos"].values, pitch.cos())
+    assert targets["camera_distance"].values.tolist() == [0, 0, 1, 1]
     assert targets["background_objects"].values.tolist() == [2] * 4
     dataset.variants[3, PARTS.index("beak")] = REMOVED
     dataset.variants[3, PARTS.index("eye")] = REMOVED
