@@ -1,0 +1,36 @@
+# @package _global_
+# Concepts of several layers of a FunnyBirds model by PCA, NMF and a TopK SAE
+defaults:
+  - /model: funnybirds_resnet50
+
+# early colour layer, then from where variants become readable to the output (probes)
+layers: [layer1.2, layer2.3, layer3.1, layer3.5, layer4.2]
+sizes: [16, 32, 64, 128, 256]
+methods:
+  pca:
+    _target_: ccg.concepts.methods.pca.PCA
+  nmf:
+    _target_: ccg.concepts.methods.nmf.NMF
+    iterations: 300
+    encode_iterations: 100
+    seed: ${seed}
+  sae:
+    _target_: ccg.concepts.methods.sae.TopKSAE
+    k: 8
+    epochs: 20
+    batch_size: 4096
+    lr: 0.0003
+    seed: ${seed}
+
+n_fit: 4000  # train images to fit on
+positions_per_image: 64  # random positions per fit image (all if the layer has fewer)
+n_eval: 1000  # val images to evaluate on, all positions
+mask_size: 64  # resolution of the part masks for localisation
+match_auc: 0.9  # a concept matches a label at this AUC
+batch_size: 64
+eval_batch_size: 32
+workers: 8
+
+metadata:
+  run_name: funnybirds-concepts-${model.architecture}
+  description: PCA, NMF and TopK SAE concepts of several layers, evaluated on the FunnyBirds hierarchy.
