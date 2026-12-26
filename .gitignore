@@ -193,3 +193,6 @@ jobs/
 
 # Executed notebooks (outputs show dataset images, which we do not redistribute)
 notebooks/out/
+
+# Local Claude Code notes (experiments, decisions, cluster access)
+CLAUDE.local.md
