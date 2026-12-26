@@ -220,6 +220,26 @@ class FunnyBirds(Dataset[tuple[Any, int, torch.Tensor]]):
         targets["background_objects"] = Target(counts, "regression")
         return targets
 
+    def target_value_names(self) -> dict[str, list[str]]:
+        """Names of the values of the categorical part targets of ``concept_targets``.
+
+        ``variant/<part>``: the variant without the part prefix, e.g. ``tail02_red``;
+        ``shape/<part>`` and ``colour/<part>``: the model file and the colour.
+        """
+        names = {}
+        for part in PARTS:
+            specs = self.part_specs[part]
+            names[f"variant/{part}"] = [
+                variant_name(part, spec).partition("::")[2] for spec in specs
+            ]
+            if len({spec.get("color") for spec in specs}) > 1:
+                for key, level in (("model", "shape"), ("color", "colour")):
+                    values = dict.fromkeys(spec[key] for spec in specs)
+                    names[f"{level}/{part}"] = [
+                        str(v).removesuffix(".glb") for v in values
+                    ]
+        return names
+
     def intervention(self, i: int, removed: Iterable[str]) -> Any:
         """The test image ``i`` re-rendered without the ``removed`` parts."""
         kept = sorted(set(PARTS) - set(removed))

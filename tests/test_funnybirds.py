@@ -113,6 +113,11 @@ def test_concept_targets(root: Path) -> None:
     assert targets["colour/tail"].values.tolist() == [0, 0, 1, MISSING]
     assert targets["variant/tail"].kind == "categorical"
     assert "shape/beak" not in targets  # one colour: shape is the variant
+    names = dataset.target_value_names()
+    assert names["variant/tail"] == ["tail01_red", "tail01_blue"]
+    assert names["shape/tail"] == ["tail01"]
+    assert names["colour/tail"] == ["red", "blue"]
+    assert "colour/beak" not in names
     assert targets["class"].values.tolist() == [0, 0, 1, 1]  # the beak tells
     assert "camera_pitch" not in targets  # an angle: probed as sin and cos
     pitch = torch.tensor([0.0, 0.0, 1.0, 1.0])
